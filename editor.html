@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>Watermark Preset Editor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --panel:#ffffff;
+      --line:#d9dce3;
+      --text:#1f2937;
+      --sub:#6b7280;
+      --primary:#2563eb;
+      --danger:#dc2626;
+      --ok:#059669;
+      --shadow:0 10px 24px rgba(15,23,42,.08);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap{
+      max-width:1600px;
+      margin:0 auto;
+      padding:20px;
+    }
+    .topbar{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+    .status{
+      padding:10px 12px;
+      background:#eef2ff;
+      border:1px solid #c7d2fe;
+      color:#3730a3;
+      border-radius:10px;
+      min-height:42px;
+      display:flex;
+      align-items:center;
+      flex:1;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:16px;
+    }
+    .panel{
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel .hd{
+      padding:14px 16px;
+      border-bottom:1px solid var(--line);
+      font-weight:700;
+      background:#fafbff;
+    }
+    .panel .bd{
+      padding:16px;
+    }
+    .section{
+      margin-bottom:16px;
+      padding:14px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:#fff;
+    }
+    .section:last-child{margin-bottom:0}
+    .section-title{
+      font-weight:700;
+      margin-bottom:12px;
+    }
+    .row{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:12px;
+    }
+    .row3{
+      display:grid;
+      grid-template-columns:repeat(3, minmax(0,1fr));
+      gap:12px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      margin-bottom:10px;
+    }
+    .field:last-child{margin-bottom:0}
+    label{
+      font-size:13px;
+      color:var(--sub);
+      font-weight:600;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="color"],
+    select,
+    textarea{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:10px;
+      background:#fff;
+      color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:70px; resize:vertical}
+    input[type="file"]{
+      width:100%;
+      padding:8px;
+      border:1px dashed var(--line);
+      border-radius:10px;
+      background:#fff;
+    }
+    input[readonly]{
+      background:#f3f4f6;
+    }
+    .btns{display:flex; gap:8px; flex-wrap:wrap}
+    button{
+      border:1px solid var(--line);
+      background:#fff;
+      color:var(--text);
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+    }
+    button.primary{
+      background:var(--primary);
+      color:#fff;
+      border-color:var(--primary);
+    }
+    button.danger{
+      background:var(--danger);
+      color:#fff;
+      border-color:var(--danger);
+    }
+    button.ghost{
+      background:#fff;
+    }
+    button:disabled{
+      opacity:.5;
+      cursor:not-allowed;
+    }
+    .type-switch{
+      display:flex;
+      gap:8px;
+      margin-bottom:10px;
+    }
+    .type-switch button.active{
+      background:var(--primary);
+      color:#fff;
+      border-color:var(--primary);
+    }
+    .hint{
+      font-size:12px;
+      color:var(--sub);
+      line-height:1.45;
+    }
+    .preview-wrap{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .preview-box{
+      background:#111827;
+      border-radius:12px;
+      min-height:640px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:12px;
+      overflow:auto;
+    }
+    canvas{
+      background:#fff;
+      border-radius:10px;
+      box-shadow:0 8px 22px rgba(0,0,0,.25);
+      max-width:100%;
+      height:auto;
+    }
+    .mono{
+      font-family:Consolas, monospace;
+      font-size:12px;
+      color:#374151;
+      background:#f8fafc;
+      border:1px solid var(--line);
+      padding:10px 12px;
+      border-radius:10px;
+      word-break:break-all;
+    }
+    .inline{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .checkbox{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      min-height:42px;
+      padding:0 2px;
+    }
+    .ok{
+      color:var(--ok);
+      font-weight:700;
+    }
+    .muted{color:var(--sub)}
+    @media (max-width: 1200px){
+      .grid{grid-template-columns:1fr}
+      .preview-box{min-height:480px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <button id="pickFolderBtn" class="primary">작업폴더 선택</button>
+      <button id="reloadBtn" disabled>폴더 다시 읽기</button>
+      <div id="status" class="status">작업폴더를 먼저 선택하세요. (Chrome / Edge)</div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="hd">미리보기</div>
+        <div class="bd">
+          <div class="section">
+            <div class="section-title">기본 이미지</div>
+            <div class="field">
+              <label for="baseImageInput">적용할 원본 이미지</label>
+              <input id="baseImageInput" type="file" accept="image/*" />
+            </div>
+            <div class="hint">원본 이미지는 저장되지 않습니다. 미리보기용입니다.</div>
+          </div>
+
+          <div class="preview-wrap">
+            <div class="preview-box">
+              <canvas id="previewCanvas" width="900" height="620"></canvas>
+            </div>
+            <div class="mono" id="folderStatus">선택된 작업폴더 없음</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="hd">Preset 편집기</div>
+        <div class="bd">
+          <div class="section">
+            <div class="section-title">Preset 목록</div>
+            <div class="field">
+              <label for="presetSelect">기존 preset</label>
+              <select id="presetSelect" disabled>
+                <option value="">-- preset 선택 --</option>
+              </select>
+            </div>
+            <div class="btns">
+              <button id="newPresetBtn" disabled>새 preset</button>
+              <button id="reloadPresetsBtn" disabled>preset 다시 읽기</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">기본 정보</div>
+            <div class="field">
+              <label for="presetName">Preset 이름</label>
+              <input id="presetName" type="text" placeholder="예: logo_corner_default" disabled />
+            </div>
+
+            <div class="type-switch">
+              <button id="typeTextBtn" type="button" class="active" disabled>Text Watermark</button>
+              <button id="typeImageBtn" type="button" disabled>Image Watermark</button>
+            </div>
+
+            <div id="textFields">
+              <div class="field">
+                <label for="textValue">워터마크 문구</label>
+                <textarea id="textValue" disabled>CONFIDENTIAL</textarea>
+              </div>
+
+              <div class="row">
+                <div class="field">
+                  <label for="fontFile">글꼴 파일 (/font)</label>
+                  <select id="fontFile" disabled>
+                    <option value="">-- 글꼴 파일 선택 --</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="fontFamily">font_family</label>
+                  <input id="fontFamily" type="text" readonly disabled />
+                </div>
+              </div>
+
+              <div class="row3">
+                <div class="field">
+                  <label for="fontSize">글꼴 크기</label>
+                  <input id="fontSize" type="number" min="8" max="600" step="1" value="48" disabled />
+                </div>
+                <div class="field">
+                  <label for="color">글자 색상</label>
+                  <input id="color" type="color" value="#000000" disabled />
+                </div>
+                <div class="field">
+                  <label for="opacity">불투명도 (0~1)</label>
+                  <input id="opacity" type="number" min="0" max="1" step="0.01" value="0.5" disabled />
+                </div>
+              </div>
+
+              <div class="row3">
+                <div class="field">
+                  <label for="spacing">간격(px)</label>
+                  <input id="spacing" type="number" min="0" step="1" value="100" disabled />
+                </div>
+                <div class="field">
+                  <label for="angle">각도</label>
+                  <input id="angle" type="number" step="1" value="45" disabled />
+                </div>
+                <div class="field">
+                  <label for="offsetX">좌우 이동</label>
+                  <input id="offsetX" type="number" step="1" value="0" disabled />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="offsetY">상하 이동</label>
+                <input id="offsetY" type="number" step="1" value="0" disabled />
+              </div>
+            </div>
+
+            <div id="imageFields" style="display:none;">
+              <div class="field">
+                <label for="logoSelect">기존 로고 (/logos)</label>
+                <select id="logoSelect" disabled>
+                  <option value="">-- 로고 선택 --</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="logoInput">새 로고 파일 선택</label>
+                <input id="logoInput" type="file" accept="image/*" disabled />
+              </div>
+
+              <div class="field">
+                <label>현재 로고 파일명</label>
+                <div id="currentLogoName" class="mono">선택 안됨</div>
+              </div>
+
+              <div class="field">
+                <label for="imageMode">이미지 모드</label>
+                <select id="imageMode" disabled>
+                  <option value="tile">반복 타일</option>
+                  <option value="single">단일 로고</option>
+                </select>
+              </div>
+
+              <div class="row3">
+                <div class="field">
+                  <label for="imgOpacity">불투명도 (0~1)</label>
+                  <input id="imgOpacity" type="number" min="0" max="1" step="0.01" value="0.5" disabled />
+                </div>
+                <div class="field">
+                  <label for="imgAngle">각도</label>
+                  <input id="imgAngle" type="number" step="1" value="45" disabled />
+                </div>
+                <div class="field">
+                  <label for="imgOffsetX">좌우 이동</label>
+                  <input id="imgOffsetX" type="number" step="1" value="0" disabled />
+                </div>
+              </div>
+
+              <div class="row3">
+                <div class="field">
+                  <label for="imgOffsetY">상하 이동</label>
+                  <input id="imgOffsetY" type="number" step="1" value="0" disabled />
+                </div>
+                <div class="field checkbox">
+                  <input id="mirrorX" type="checkbox" disabled />
+                  <label for="mirrorX">수평 반전</label>
+                </div>
+                <div class="field checkbox">
+                  <input id="mirrorY" type="checkbox" disabled />
+                  <label for="mirrorY">수직 반전</label>
+                </div>
+              </div>
+
+              <div id="tileFields">
+                <div class="row">
+                  <div class="field">
+                    <label for="scale">배율</label>
+                    <input id="scale" type="number" min="0.01" max="20" step="0.01" value="0.2" disabled />
+                  </div>
+                  <div class="field">
+                    <label for="imgSpacing">간격(px)</label>
+                    <input id="imgSpacing" type="number" min="0" step="1" value="100" disabled />
+                  </div>
+                </div>
+              </div>
+
+              <div id="singleFields" style="display:none;">
+                <input id="boxWidthRatio" type="hidden" value="0.12" />
+              
+                <div class="field">
+                  <label for="position">위치</label>
+                  <select id="position" disabled>
+                    <option value="top_left">좌상단</option>
+                    <option value="top_right" selected>우상단</option>
+                    <option value="bottom_left">좌하단</option>
+                    <option value="bottom_right">우하단</option>
+                    <option value="center">가운데</option>
+                  </select>
+                </div>
+              
+                <div class="field">
+                  <label for="boxHeightRatio">크기 조절 (%)</label>
+                  <input id="boxHeightRatio" type="number" min="1" max="100" step="1" value="12" disabled />
+                </div>
+              
+                <div class="row">
+                  <div class="field">
+                    <label for="marginXRatio">가로 여백 비율</label>
+                    <input id="marginXRatio" type="number" min="0" max="1" step="0.01" value="0.03" disabled />
+                  </div>
+                  <div class="field">
+                    <label for="marginYRatio">세로 여백 비율</label>
+                    <input id="marginYRatio" type="number" min="0" max="1" step="0.01" value="0.03" disabled />
+                  </div>
+                </div>
+              </div>
+
+            <div class="hint">
+              image 모드가 <b>single</b>이면 단일 로고를 코너/중앙에 배치합니다.  
+              <b>box_width_ratio / box_height_ratio</b> 기준으로 원본 이미지 비율에 맞춰 로고 크기를 계산합니다.
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">저장</div>
+            <div class="btns">
+              <button id="saveBtn" class="primary" disabled>저장</button>
+              <button id="deleteBtn" class="danger" disabled>삭제</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rootHandle = null;
+    let presetsFileHandle = null;
+    let logosDirHandle = null;
+    let fontDirHandle = null;
+
+    let presets = {};
+    let loadedFonts = [];
+    let baseImageBitmap = null;
+    let currentLogoBitmap = null;
+    let currentLogoFile = null;
+    let currentLogoSavedName = '';
+
+    const els = {
+      pickFolderBtn: document.getElementById('pickFolderBtn'),
+      reloadBtn: document.getElementById('reloadBtn'),
+      status: document.getElementById('status'),
+      folderStatus: document.getElementById('folderStatus'),
+
+      presetSelect: document.getElementById('presetSelect'),
+      newPresetBtn: document.getElementById('newPresetBtn'),
+      reloadPresetsBtn: document.getElementById('reloadPresetsBtn'),
+      presetName: document.getElementById('presetName'),
+
+      typeTextBtn: document.getElementById('typeTextBtn'),
+      typeImageBtn: document.getElementById('typeImageBtn'),
+      textFields: document.getElementById('textFields'),
+      imageFields: document.getElementById('imageFields'),
+
+      textValue: document.getElementById('textValue'),
+      fontFile: document.getElementById('fontFile'),
+      fontFamily: document.getElementById('fontFamily'),
+      fontSize: document.getElementById('fontSize'),
+      color: document.getElementById('color'),
+      opacity: document.getElementById('opacity'),
+      spacing: document.getElementById('spacing'),
+      angle: document.getElementById('angle'),
+      offsetX: document.getElementById('offsetX'),
+      offsetY: document.getElementById('offsetY'),
+
+      logoSelect: document.getElementById('logoSelect'),
+      logoInput: document.getElementById('logoInput'),
+      currentLogoName: document.getElementById('currentLogoName'),
+      imageMode: document.getElementById('imageMode'),
+      imgOpacity: document.getElementById('imgOpacity'),
+      imgAngle: document.getElementById('imgAngle'),
+      imgOffsetX: document.getElementById('imgOffsetX'),
+      imgOffsetY: document.getElementById('imgOffsetY'),
+      mirrorX: document.getElementById('mirrorX'),
+      mirrorY: document.getElementById('mirrorY'),
+      tileFields: document.getElementById('tileFields'),
+      singleFields: document.getElementById('singleFields'),
+      scale: document.getElementById('scale'),
+      imgSpacing: document.getElementById('imgSpacing'),
+      position: document.getElementById('position'),
+      boxWidthRatio: document.getElementById('boxWidthRatio'),
+      boxHeightRatio: document.getElementById('boxHeightRatio'),
+      marginXRatio: document.getElementById('marginXRatio'),
+      marginYRatio: document.getElementById('marginYRatio'),
+
+      baseImageInput: document.getElementById('baseImageInput'),
+      previewCanvas: document.getElementById('previewCanvas'),
+
+      saveBtn: document.getElementById('saveBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+    };
+
+    function setStatus(message, isError = false) {
+      els.status.textContent = message;
+      els.status.style.background = isError ? '#fef2f2' : '#eef2ff';
+      els.status.style.borderColor = isError ? '#fecaca' : '#c7d2fe';
+      els.status.style.color = isError ? '#991b1b' : '#3730a3';
+    }
+
+    function setFolderStatus() {
+      if (!rootHandle) {
+        els.folderStatus.textContent = '선택된 작업폴더 없음';
+        return;
+      }
+      els.folderStatus.textContent = `작업폴더: ${rootHandle.name} / presets.json / logos / font`;
+    }
+
+    function setEditorEnabled(enabled) {
+      [
+        els.reloadBtn,
+        els.presetSelect,
+        els.newPresetBtn,
+        els.reloadPresetsBtn,
+        els.presetName,
+        els.typeTextBtn,
+        els.typeImageBtn,
+        els.textValue,
+        els.fontFile,
+        els.fontSize,
+        els.color,
+        els.opacity,
+        els.spacing,
+        els.angle,
+        els.offsetX,
+        els.offsetY,
+        els.logoSelect,
+        els.logoInput,
+        els.imageMode,
+        els.imgOpacity,
+        els.imgAngle,
+        els.imgOffsetX,
+        els.imgOffsetY,
+        els.mirrorX,
+        els.mirrorY,
+        els.scale,
+        els.imgSpacing,
+        els.position,
+        els.boxWidthRatio,
+        els.boxHeightRatio,
+        els.marginXRatio,
+        els.marginYRatio,
+        els.baseImageInput,
+        els.saveBtn,
+        els.deleteBtn,
+      ].forEach(el => el.disabled = !enabled);
+    }
+
+    function currentType() {
+      return els.typeTextBtn.classList.contains('active') ? 'text' : 'image';
+    }
+
+    function setType(type) {
+      const isText = type === 'text';
+      els.typeTextBtn.classList.toggle('active', isText);
+      els.typeImageBtn.classList.toggle('active', !isText);
+      els.textFields.style.display = isText ? '' : 'none';
+      els.imageFields.style.display = isText ? 'none' : '';
+      toggleImageModeFields();
+      drawPreview();
+    }
+
+    function currentImageMode() {
+      return els.imageMode.value || 'tile';
+    }
+
+    function toggleImageModeFields() {
+      const imageType = currentType() === 'image';
+      const single = imageType && currentImageMode() === 'single';
+      const tile = imageType && currentImageMode() === 'tile';
+
+      els.tileFields.style.display = tile ? '' : 'none';
+      els.singleFields.style.display = single ? '' : 'none';
+    }
+
+    function clamp(v, min, max) {
+      v = Number(v);
+      if (Number.isNaN(v)) return min;
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function familyNameFromFile(fileName) {
+      return (fileName || '').replace(/\.[^.]+$/, '');
+    }
+
+    async function ensureStructure() {
+      logosDirHandle = await rootHandle.getDirectoryHandle('logos', { create: true });
+      fontDirHandle = await rootHandle.getDirectoryHandle('font', { create: true });
+
+      try {
+        presetsFileHandle = await rootHandle.getFileHandle('presets.json');
+      } catch {
+        presetsFileHandle = await rootHandle.getFileHandle('presets.json', { create: true });
+        const writable = await presetsFileHandle.createWritable();
+        await writable.write(JSON.stringify({}, null, 2));
+        await writable.close();
+      }
+    }
+
+    async function pickWorkFolder() {
+      try {
+        if (!window.showDirectoryPicker) {
+          throw new Error('이 브라우저는 File System Access API를 지원하지 않습니다.');
+        }
+        rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        await ensureStructure();
+        await loadFonts();
+        await loadLogoList();
+        await loadPresets();
+        setFolderStatus();
+        setEditorEnabled(true);
+        if (Object.keys(presets).length > 0) {
+          const firstName = Object.keys(presets)[0];
+          renderPresetList(firstName);
+          await applyPresetToForm(firstName);
+        } else {
+          renderPresetList('');
+          resetFormForNewPreset();
+        }
+        setStatus('작업폴더를 불러왔습니다.');
+      } catch (e) {
+        setStatus(`작업폴더 선택 실패: ${e.message}`, true);
+      }
+    }
+
+    async function loadPresets() {
+      try {
+        const file = await presetsFileHandle.getFile();
+        const text = await file.text();
+        presets = text.trim() ? JSON.parse(text) : {};
+        if (typeof presets !== 'object' || Array.isArray(presets) || presets === null) {
+          presets = {};
+        }
+      } catch (e) {
+        presets = {};
+        setStatus(`presets.json 읽기 실패: ${e.message}`, true);
+      }
+    }
+
+    async function savePresetsFile() {
+      const writable = await presetsFileHandle.createWritable();
+      await writable.write(JSON.stringify(presets, null, 2));
+      await writable.close();
+    }
+
+    function renderPresetList(selectedName = '') {
+      const current = selectedName || els.presetSelect.value || '';
+      els.presetSelect.innerHTML = '<option value="">-- preset 선택 --</option>';
+      Object.keys(presets).sort().forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        els.presetSelect.appendChild(opt);
+      });
+      if (current && presets[current]) {
+        els.presetSelect.value = current;
+      } else {
+        els.presetSelect.value = '';
+      }
+    }
+
+    async function loadFonts() {
+      loadedFonts = [];
+      els.fontFile.innerHTML = '<option value="">-- 글꼴 파일 선택 --</option>';
+
+      const exts = ['.ttf', '.otf', '.woff', '.woff2'];
+      for await (const entry of fontDirHandle.values()) {
+        if (entry.kind !== 'file') continue;
+        const lower = entry.name.toLowerCase();
+        if (!exts.some(ext => lower.endsWith(ext))) continue;
+
+        const file = await entry.getFile();
+        const buffer = await file.arrayBuffer();
+        const family = familyNameFromFile(file.name);
+
+        try {
+          const ff = new FontFace(family, buffer);
+          await ff.load();
+          document.fonts.add(ff);
+        } catch (_) {}
+
+        loadedFonts.push({ fileName: file.name, family });
+      }
+
+      loadedFonts.sort((a,b) => a.fileName.localeCompare(b.fileName, 'ko'));
+      for (const f of loadedFonts) {
+        const opt = document.createElement('option');
+        opt.value = f.fileName;
+        opt.textContent = `${f.fileName} (${f.family})`;
+        els.fontFile.appendChild(opt);
+      }
+    }
+
+    async function loadLogoList() {
+      els.logoSelect.innerHTML = '<option value="">-- 로고 선택 --</option>';
+      const exts = ['.png', '.jpg', '.jpeg', '.webp', '.bmp'];
+      const names = [];
+
+      for await (const entry of logosDirHandle.values()) {
+        if (entry.kind !== 'file') continue;
+        const lower = entry.name.toLowerCase();
+        if (!exts.some(ext => lower.endsWith(ext))) continue;
+        names.push(entry.name);
+      }
+
+      names.sort((a,b) => a.localeCompare(b, 'ko'));
+      for (const name of names) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        els.logoSelect.appendChild(opt);
+      }
+
+      if (currentLogoSavedName) {
+        els.logoSelect.value = currentLogoSavedName;
+      }
+    }
+
+    function updateFontFamilyFromSelection() {
+      const fileName = els.fontFile.value;
+      const found = loadedFonts.find(f => f.fileName === fileName);
+      els.fontFamily.value = found ? found.family : '';
+      drawPreview();
+    }
+
+    async function loadLogoBitmapByName(name) {
+      if (!name) {
+        currentLogoBitmap = null;
+        currentLogoSavedName = '';
+        els.currentLogoName.textContent = '선택 안됨';
+        drawPreview();
+        return;
+      }
+      try {
+        const fh = await logosDirHandle.getFileHandle(name);
+        const file = await fh.getFile();
+        currentLogoBitmap = await createImageBitmap(file);
+        currentLogoSavedName = name;
+        els.currentLogoName.textContent = name;
+        drawPreview();
+      } catch (e) {
+        currentLogoBitmap = null;
+        currentLogoSavedName = name;
+        els.currentLogoName.textContent = `${name} (불러오기 실패)`;
+        drawPreview();
+      }
+    }
+
+    function getStateFromForm() {
+      const type = currentType();
+
+      if (type === 'text') {
+        return {
+          type: 'text',
+          text: els.textValue.value.trim(),
+          font_family: els.fontFamily.value.trim(),
+          font_file: els.fontFile.value.trim(),
+          font_size: Number(els.fontSize.value || 48),
+          color: els.color.value || '#000000',
+          opacity: clamp(els.opacity.value || 0.5, 0, 1),
+          spacing: Number(els.spacing.value || 100),
+          angle: Number(els.angle.value || 45),
+          offset_x: Number(els.offsetX.value || 0),
+          offset_y: Number(els.offsetY.value || 0),
+        };
+      }
+
+      const mode = currentImageMode();
+      const base = {
+        type: 'image',
+        mode,
+        image_asset: currentLogoSavedName || '',
+        opacity: clamp(els.imgOpacity.value || 0.5, 0, 1),
+        angle: Number(els.imgAngle.value || 45),
+        mirror_x: !!els.mirrorX.checked,
+        mirror_y: !!els.mirrorY.checked,
+        offset_x: Number(els.imgOffsetX.value || 0),
+        offset_y: Number(els.imgOffsetY.value || 0),
+      };
+
+      if (mode === 'single') {
+        const sizePercent = clamp(els.boxHeightRatio.value || 12, 1, 100);
+        const sizeRatio = sizePercent / 100;
+
+        return {
+            ...base,
+            position: els.position.value || 'top_right',
+            box_width_ratio: sizeRatio,
+            box_height_ratio: sizeRatio,
+            margin_x_ratio: clamp(els.marginXRatio.value || 0.03, 0, 1),
+            margin_y_ratio: clamp(els.marginYRatio.value || 0.03, 0, 1),
+        };
+        }
+
+
+      return {
+        ...base,
+        scale: Number(els.scale.value || 0.2),
+        spacing: Number(els.imgSpacing.value || 100),
+      };
+    }
+
+    async function applyPresetToForm(name) {
+      const cfg = presets[name];
+      if (!cfg) return;
+
+      els.presetName.value = name;
+      els.presetSelect.value = name;
+
+      if (cfg.type === 'text') {
+        setType('text');
+        els.textValue.value = cfg.text ?? '';
+        els.fontFile.value = cfg.font_file ?? '';
+        updateFontFamilyFromSelection();
+        if (!els.fontFamily.value && cfg.font_family) {
+          els.fontFamily.value = cfg.font_family;
+        }
+        els.fontSize.value = cfg.font_size ?? 48;
+        els.color.value = cfg.color ?? '#000000';
+        els.opacity.value = cfg.opacity ?? 0.5;
+        els.spacing.value = cfg.spacing ?? 100;
+        els.angle.value = cfg.angle ?? 45;
+        els.offsetX.value = cfg.offset_x ?? 0;
+        els.offsetY.value = cfg.offset_y ?? 0;
+      } else {
+        setType('image');
+        els.imageMode.value = cfg.mode || 'tile';
+        els.imgOpacity.value = cfg.opacity ?? 0.5;
+        els.imgAngle.value = cfg.angle ?? 45;
+        els.imgOffsetX.value = cfg.offset_x ?? 0;
+        els.imgOffsetY.value = cfg.offset_y ?? 0;
+        els.mirrorX.checked = !!cfg.mirror_x;
+        els.mirrorY.checked = !!cfg.mirror_y;
+
+        els.scale.value = cfg.scale ?? 0.2;
+        els.imgSpacing.value = cfg.spacing ?? 100;
+
+        els.position.value = cfg.position || 'top_right';
+
+        const savedSizeRatio = Number(cfg.box_height_ratio ?? cfg.box_width_ratio ?? 0.12);
+        els.boxWidthRatio.value = savedSizeRatio;
+        els.boxHeightRatio.value = Math.round(savedSizeRatio * 100);
+
+        els.marginXRatio.value = cfg.margin_x_ratio ?? 0.03;
+        els.marginYRatio.value = cfg.margin_y_ratio ?? 0.03;
+
+
+        currentLogoSavedName = cfg.image_asset || '';
+        els.currentLogoName.textContent = currentLogoSavedName || '선택 안됨';
+        els.logoSelect.value = currentLogoSavedName || '';
+        await loadLogoBitmapByName(currentLogoSavedName || '');
+      }
+
+      toggleImageModeFields();
+      drawPreview();
+    }
+
+    function resetFormForNewPreset() {
+      els.presetSelect.value = '';
+      els.presetName.value = '';
+
+      setType('text');
+
+      els.textValue.value = 'CONFIDENTIAL';
+      els.fontFile.value = '';
+      els.fontFamily.value = '';
+      els.fontSize.value = 48;
+      els.color.value = '#000000';
+      els.opacity.value = 0.5;
+      els.spacing.value = 100;
+      els.angle.value = 45;
+      els.offsetX.value = 0;
+      els.offsetY.value = 0;
+
+      els.imageMode.value = 'tile';
+      els.imgOpacity.value = 0.5;
+      els.imgAngle.value = 45;
+      els.imgOffsetX.value = 0;
+      els.imgOffsetY.value = 0;
+      els.mirrorX.checked = false;
+      els.mirrorY.checked = false;
+      els.scale.value = 0.2;
+      els.imgSpacing.value = 100;
+      els.position.value = 'top_right';
+      els.boxWidthRatio.value = 0.12;
+      els.boxHeightRatio.value = 12;
+      els.marginXRatio.value = 0.03;
+      els.marginYRatio.value = 0.03;
+
+      currentLogoFile = null;
+      currentLogoBitmap = null;
+      currentLogoSavedName = '';
+      els.logoInput.value = '';
+      els.logoSelect.value = '';
+      els.currentLogoName.textContent = '선택 안됨';
+
+      toggleImageModeFields();
+      drawPreview();
+    }
+
+    async function saveCurrentPreset() {
+      try {
+        if (!rootHandle) throw new Error('작업폴더를 먼저 선택하세요.');
+
+        const newName = els.presetName.value.trim();
+        if (!newName) throw new Error('preset 이름을 입력하세요.');
+
+        const prevName = els.presetSelect.value.trim();
+        let state = getStateFromForm();
+
+        if (state.type === 'text') {
+          if (!state.font_file) throw new Error('text preset은 /font의 글꼴 파일을 선택해야 합니다.');
+          if (!state.text) throw new Error('text preset은 문구가 필요합니다.');
+        }
+
+        if (state.type === 'image') {
+          if (currentLogoFile) {
+            const fh = await logosDirHandle.getFileHandle(currentLogoFile.name, { create: true });
+            const writable = await fh.createWritable();
+            await writable.write(await currentLogoFile.arrayBuffer());
+            await writable.close();
+            currentLogoSavedName = currentLogoFile.name;
+            currentLogoFile = null;
+            await loadLogoList();
+            els.logoSelect.value = currentLogoSavedName;
+          }
+
+          if (!currentLogoSavedName) {
+            throw new Error('image preset은 로고 파일이 필요합니다.');
+          }
+
+          state.image_asset = currentLogoSavedName;
+        }
+
+        if (prevName && prevName !== newName && presets[prevName]) {
+          delete presets[prevName];
+        }
+
+        presets[newName] = state;
+        await savePresetsFile();
+        renderPresetList(newName);
+        els.presetSelect.value = newName;
+        setStatus(`preset 저장 완료: ${newName}`);
+      } catch (e) {
+        setStatus(`저장 실패: ${e.message}`, true);
+      }
+    }
+
+    async function deleteCurrentPreset() {
+      try {
+        const name = (els.presetSelect.value || els.presetName.value || '').trim();
+        if (!name) throw new Error('삭제할 preset을 선택하세요.');
+        if (!presets[name]) throw new Error('해당 preset이 없습니다.');
+
+        if (!confirm(`"${name}" preset을 삭제할까요?`)) return;
+
+        delete presets[name];
+        await savePresetsFile();
+
+        const names = Object.keys(presets);
+        renderPresetList('');
+        if (names.length > 0) {
+          const firstName = names.sort()[0];
+          renderPresetList(firstName);
+          await applyPresetToForm(firstName);
+        } else {
+          resetFormForNewPreset();
+        }
+
+        setStatus(`preset 삭제 완료: ${name}`);
+      } catch (e) {
+        setStatus(`삭제 실패: ${e.message}`, true);
+      }
+    }
+
+    async function handleBaseImageChange(e) {
+      const file = e.target.files?.[0];
+      if (!file) {
+        baseImageBitmap = null;
+        drawPreview();
+        return;
+      }
+      baseImageBitmap = await createImageBitmap(file);
+      drawPreview();
+    }
+
+    async function handleLogoInputChange(e) {
+      const file = e.target.files?.[0];
+      currentLogoFile = file || null;
+      if (!file) {
+        drawPreview();
+        return;
+      }
+      currentLogoSavedName = file.name;
+      currentLogoBitmap = await createImageBitmap(file);
+      els.currentLogoName.textContent = file.name;
+      drawPreview();
+    }
+
+    async function handleLogoSelectChange() {
+      const name = els.logoSelect.value;
+      currentLogoFile = null;
+      await loadLogoBitmapByName(name);
+    }
+
+    function fitCanvasSize(srcW, srcH, maxW = 900, maxH = 620) {
+      const ratio = Math.min(maxW / srcW, maxH / srcH, 1);
+      return {
+        w: Math.max(1, Math.round(srcW * ratio)),
+        h: Math.max(1, Math.round(srcH * ratio)),
+      };
+    }
+
+    function drawPlaceholder() {
+      const canvas = els.previewCanvas;
+      const ctx = canvas.getContext('2d');
+      canvas.width = 900;
+      canvas.height = 620;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '600 22px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('기본 이미지를 선택하면 미리보기가 표시됩니다.', canvas.width / 2, canvas.height / 2 - 6);
+      ctx.font = '14px Arial';
+      ctx.fillText('작업폴더 선택 → preset 편집 → 원본 이미지 업로드', canvas.width / 2, canvas.height / 2 + 24);
+    }
+
+    function drawPreview() {
+      const canvas = els.previewCanvas;
+      const ctx = canvas.getContext('2d');
+
+      if (!baseImageBitmap) {
+        drawPlaceholder();
+        return;
+      }
+
+      const srcW = baseImageBitmap.width;
+      const srcH = baseImageBitmap.height;
+
+      const off = document.createElement('canvas');
+      off.width = srcW;
+      off.height = srcH;
+      const octx = off.getContext('2d');
+
+      octx.clearRect(0, 0, srcW, srcH);
+      octx.drawImage(baseImageBitmap, 0, 0, srcW, srcH);
+
+      const cfg = getStateFromForm();
+      if (cfg.type === 'text') {
+        drawTextWatermark(octx, srcW, srcH, cfg);
+      } else if (cfg.type === 'image' && currentLogoBitmap) {
+        if ((cfg.mode || 'tile') === 'single') {
+          drawSingleImageWatermark(octx, srcW, srcH, cfg, currentLogoBitmap);
+        } else {
+          drawImageWatermark(octx, srcW, srcH, cfg, currentLogoBitmap);
+        }
+      }
+
+      const fit = fitCanvasSize(srcW, srcH, 900, 620);
+      canvas.width = fit.w;
+      canvas.height = fit.h;
+      ctx.clearRect(0, 0, fit.w, fit.h);
+      ctx.drawImage(off, 0, 0, fit.w, fit.h);
+    }
+
+    function drawTextWatermark(ctx, w, h, cfg) {
+      const text = (cfg.text || '').trim();
+      if (!text) return;
+
+      const opacity = clamp(cfg.opacity || 0.5, 0, 1);
+      const spacing = Math.max(0, Number(cfg.spacing || 100));
+      const angleRad = (Number(cfg.angle ?? 45) * Math.PI) / 180;
+      const offsetX = Number(cfg.offset_x || 0);
+      const offsetY = Number(cfg.offset_y || 0);
+      const fontSize = Math.max(8, Number(cfg.font_size || 48));
+      const family = cfg.font_family || 'Arial';
+
+      const tile = document.createElement('canvas');
+      const tctx = tile.getContext('2d');
+      tctx.font = `${fontSize}px "${family}", Arial, sans-serif`;
+      const metrics = tctx.measureText(text);
+      const textW = Math.ceil(metrics.width);
+      const textH = Math.ceil(fontSize * 1.2);
+      const padX = Math.max(8, Math.round(fontSize * 0.35));
+      const padY = Math.max(8, Math.round(fontSize * 0.25));
+
+      tile.width = textW + padX * 2;
+      tile.height = textH + padY * 2;
+
+      const tt = tile.getContext('2d');
+      tt.clearRect(0, 0, tile.width, tile.height);
+      tt.globalAlpha = opacity;
+      tt.fillStyle = cfg.color || '#000000';
+      tt.font = `${fontSize}px "${family}", Arial, sans-serif`;
+      tt.textBaseline = 'top';
+      tt.fillText(text, padX, padY);
+
+      const stepX = tile.width + spacing;
+      const stepY = tile.height + spacing;
+
+      const diag = Math.ceil(Math.hypot(w, h));
+      const off = document.createElement('canvas');
+      off.width = diag * 2;
+      off.height = diag * 2;
+      const octx = off.getContext('2d');
+
+      for (let y = -stepY; y < off.height + stepY; y += stepY) {
+        for (let x = -stepX; x < off.width + stepX; x += stepX) {
+          octx.drawImage(tile, x, y);
+        }
+      }
+
+      ctx.save();
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate(angleRad);
+      ctx.drawImage(off, -off.width / 2, -off.height / 2);
+      ctx.restore();
+    }
+
+    function drawImageWatermark(ctx, w, h, cfg, bitmap) {
+      const scale = Math.max(0.01, Number(cfg.scale || 0.2));
+      const spacing = Math.max(0, Number(cfg.spacing || 100));
+      const angleRad = (Number(cfg.angle ?? 45) * Math.PI) / 180;
+      const opacity = clamp(cfg.opacity || 0.5, 0, 1);
+      const offsetX = Number(cfg.offset_x || 0);
+      const offsetY = Number(cfg.offset_y || 0);
+      const mirrorX = !!cfg.mirror_x;
+      const mirrorY = !!cfg.mirror_y;
+
+      const tileW = Math.max(1, Math.round(bitmap.width * scale));
+      const tileH = Math.max(1, Math.round(bitmap.height * scale));
+      const stepX = tileW + spacing;
+      const stepY = tileH + spacing;
+
+      const diag = Math.ceil(Math.hypot(w, h));
+      const off = document.createElement('canvas');
+      off.width = diag * 2;
+      off.height = diag * 2;
+      const octx = off.getContext('2d');
+      octx.globalAlpha = opacity;
+
+      for (let y = -stepY; y < off.height + stepY; y += stepY) {
+        for (let x = -stepX; x < off.width + stepX; x += stepX) {
+          octx.save();
+          octx.translate(x + tileW / 2, y + tileH / 2);
+          octx.scale(mirrorX ? -1 : 1, mirrorY ? -1 : 1);
+          octx.drawImage(bitmap, -tileW / 2, -tileH / 2, tileW, tileH);
+          octx.restore();
+        }
+      }
+
+      ctx.save();
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate(angleRad);
+      ctx.drawImage(off, -off.width / 2, -off.height / 2);
+      ctx.restore();
+    }
+
+    function drawSingleImageWatermark(ctx, w, h, cfg, bitmap) {
+        const opacity = clamp(cfg.opacity || 0.85, 0, 1);
+        const angleDeg = Number(cfg.angle ?? 0);
+        const angle = (angleDeg * Math.PI) / 180;
+        const offsetX = Number(cfg.offset_x || 0);
+        const offsetY = Number(cfg.offset_y || 0);
+        const mirrorX = !!cfg.mirror_x;
+        const mirrorY = !!cfg.mirror_y;
+
+        const sizeRatio = clamp(cfg.box_height_ratio || cfg.box_width_ratio || 0.12, 0.01, 1);
+        const marginXRatio = clamp(cfg.margin_x_ratio || 0.03, 0, 1);
+        const marginYRatio = clamp(cfg.margin_y_ratio || 0.03, 0, 1);
+
+        const marginX = Math.round(w * marginXRatio);
+        const marginY = Math.round(h * marginYRatio);
+
+        const src = document.createElement('canvas');
+        src.width = bitmap.width;
+        src.height = bitmap.height;
+        const sctx = src.getContext('2d');
+
+        sctx.save();
+        sctx.translate(src.width / 2, src.height / 2);
+        sctx.scale(mirrorX ? -1 : 1, mirrorY ? -1 : 1);
+        sctx.drawImage(bitmap, -src.width / 2, -src.height / 2);
+        sctx.restore();
+
+        let rotated = src;
+        if (angleDeg % 360 !== 0) {
+            const rw = Math.ceil(
+            Math.abs(src.width * Math.cos(angle)) + Math.abs(src.height * Math.sin(angle))
+            );
+            const rh = Math.ceil(
+            Math.abs(src.width * Math.sin(angle)) + Math.abs(src.height * Math.cos(angle))
+            );
+
+            rotated = document.createElement('canvas');
+            rotated.width = rw;
+            rotated.height = rh;
+            const rctx = rotated.getContext('2d');
+            rctx.save();
+            rctx.translate(rw / 2, rh / 2);
+            rctx.rotate(angle);
+            rctx.drawImage(src, -src.width / 2, -src.height / 2);
+            rctx.restore();
+        }
+
+        // 핵심: 이미지 높이 기준 %로 크기 결정
+        const targetH = Math.max(1, Math.round(h * sizeRatio));
+        const availableW = Math.max(1, w - marginX * 2);
+        const availableH = Math.max(1, h - marginY * 2);
+
+        const ratio = Math.min(
+            targetH / rotated.height,
+            availableW / rotated.width,
+            availableH / rotated.height
+        );
+
+        const drawW = Math.max(1, Math.round(rotated.width * ratio));
+        const drawH = Math.max(1, Math.round(rotated.height * ratio));
+
+        let x = 0;
+        let y = 0;
+        const position = cfg.position || 'top_right';
+
+        if (position === 'top_left') {
+            x = marginX;
+            y = marginY;
+        } else if (position === 'top_right') {
+            x = w - drawW - marginX;
+            y = marginY;
+        } else if (position === 'bottom_left') {
+            x = marginX;
+            y = h - drawH - marginY;
+        } else if (position === 'bottom_right') {
+            x = w - drawW - marginX;
+            y = h - drawH - marginY;
+        } else {
+            x = Math.round((w - drawW) / 2);
+            y = Math.round((h - drawH) / 2);
+        }
+
+        x += offsetX;
+        y += offsetY;
+
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(rotated, x, y, drawW, drawH);
+        ctx.restore();
+        }
+
+
+    function attachRedrawEvents() {
+      [
+        els.textValue,
+        els.fontFile,
+        els.fontSize,
+        els.color,
+        els.opacity,
+        els.spacing,
+        els.angle,
+        els.offsetX,
+        els.offsetY,
+        els.imgOpacity,
+        els.imgAngle,
+        els.imgOffsetX,
+        els.imgOffsetY,
+        els.scale,
+        els.imgSpacing,
+        els.position,
+        els.boxWidthRatio,
+        els.boxHeightRatio,
+        els.marginXRatio,
+        els.marginYRatio
+      ].forEach(el => {
+        el.addEventListener('input', drawPreview);
+        el.addEventListener('change', drawPreview);
+      });
+
+      [els.mirrorX, els.mirrorY].forEach(el => {
+        el.addEventListener('change', drawPreview);
+      });
+    }
+
+    els.pickFolderBtn.addEventListener('click', pickWorkFolder);
+
+    els.reloadBtn.addEventListener('click', async () => {
+      if (!rootHandle) return;
+      await ensureStructure();
+      await loadFonts();
+      await loadLogoList();
+      await loadPresets();
+      renderPresetList(els.presetSelect.value);
+      setStatus('폴더 내용을 다시 읽었습니다.');
+      drawPreview();
+    });
+
+    els.reloadPresetsBtn.addEventListener('click', async () => {
+      if (!rootHandle) return;
+      await loadPresets();
+      renderPresetList(els.presetSelect.value);
+      setStatus('preset 목록을 다시 읽었습니다.');
+    });
+
+    els.newPresetBtn.addEventListener('click', () => {
+      resetFormForNewPreset();
+      setStatus('새 preset 입력 상태입니다.');
+    });
+
+    els.presetSelect.addEventListener('change', async () => {
+      const name = els.presetSelect.value;
+      if (!name) {
+        resetFormForNewPreset();
+        return;
+      }
+      els.presetName.value = name;
+      await applyPresetToForm(name);
+    });
+
+    els.typeTextBtn.addEventListener('click', () => setType('text'));
+    els.typeImageBtn.addEventListener('click', () => setType('image'));
+
+    els.fontFile.addEventListener('change', updateFontFamilyFromSelection);
+    els.imageMode.addEventListener('change', () => {
+      toggleImageModeFields();
+      drawPreview();
+    });
+
+    els.baseImageInput.addEventListener('change', handleBaseImageChange);
+    els.logoInput.addEventListener('change', handleLogoInputChange);
+    els.logoSelect.addEventListener('change', handleLogoSelectChange);
+
+    els.saveBtn.addEventListener('click', saveCurrentPreset);
+    els.deleteBtn.addEventListener('click', deleteCurrentPreset);
+
+    attachRedrawEvents();
+    drawPlaceholder();
+  </script>
+</body>
+</html>

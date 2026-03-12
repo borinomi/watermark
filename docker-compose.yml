@@ -1,0 +1,17 @@
+services:
+  watermark-api:
+    build: .
+    restart: always
+    #network_mode: "host"
+    ports:
+      - "8023:8023"
+    volumes:
+      - ./presets.json:/app/presets.json:ro
+      - ./logos:/app/assets/logos
+      - ./font:/app/font
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONIOENCODING=UTF-8
+      - PRESETS_PATH=/app/presets.json
+      - MAX_IMAGE_BYTES=26214400
+      - ALLOWED_REMOTE_HOSTS=

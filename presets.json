@@ -1,0 +1,60 @@
+{
+  "logo_tile_default": {
+    "type": "image",
+    "mode": "tile",
+    "image_asset": "logo white.png",
+    "opacity": 0.5,
+    "angle": 45,
+    "mirror_x": false,
+    "mirror_y": false,
+    "offset_x": 0,
+    "offset_y": 0,
+    "scale": 0.15,
+    "spacing": 100
+  },
+  "confidential_text": {
+    "type": "text",
+    "text": "CONFIDENTIAL",
+    "font_family": "NotoSansKR-Regular",
+    "font_file": "NotoSansKR-Regular.ttf",
+    "font_size": 48,
+    "color": "#000000",
+    "opacity": 0.5,
+    "spacing": 100,
+    "angle": 45,
+    "offset_x": 0,
+    "offset_y": 0
+  },
+  "anhmake": {
+    "type": "image",
+    "mode": "single",
+    "image_asset": "logo white.png",
+    "opacity": 0.6,
+    "angle": 0,
+    "mirror_x": false,
+    "mirror_y": false,
+    "offset_x": 0,
+    "offset_y": 0,
+    "position": "top_right",
+    "box_width_ratio": 0.3,
+    "box_height_ratio": 0.3,
+    "margin_x_ratio": 0,
+    "margin_y_ratio": 0
+  },
+  "anhmake_center": {
+    "type": "image",
+    "mode": "single",
+    "image_asset": "logo origin.png",
+    "opacity": 0.5,
+    "angle": 0,
+    "mirror_x": false,
+    "mirror_y": false,
+    "offset_x": 0,
+    "offset_y": 0,
+    "position": "center",
+    "box_width_ratio": 0.66,
+    "box_height_ratio": 0.66,
+    "margin_x_ratio": 0.03,
+    "margin_y_ratio": 0.03
+  }
+}
